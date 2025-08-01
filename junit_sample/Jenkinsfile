@@ -1,0 +1,63 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'maven'     // Ensure "maven" is configured in Global Tool Config
+        jdk 'JDK'         // Ensure "JDK" is configured with correct name and path
+    }
+
+    environment {
+        JAVA_HOME = "/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home"  // Optional override
+        PATH = "${JAVA_HOME}/bin:${env.PATH}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git credentialsId: 'github-creds-id', url: 'https://github.com/vishwaskale/sample-junitTest.git', branch: 'main'
+            }
+        }
+
+        stage('Build & Test') {
+            steps {
+                sh 'mvn -f Desktop/QE-Dashboard/junit_sample/junit-sample/pom.xml clean verify jacoco:report'
+            }
+            post {
+                always {
+                    sh 'ls -la Desktop/QE-Dashboard/junit_sample/junit-sample/target/surefire-reports || echo "No reports found"'
+                    junit 'Desktop/QE-Dashboard/junit_sample/junit-sample/target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('SonarCloud Scan') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn -f Desktop/QE-Dashboard/junit_sample/junit-sample/pom.xml sonar:sonar -Dsonar.projectKey=vishwaskale_sample-junitTest -Dsonar.organization=vishwaskale -Dsonar.host.url=https://sonarcloud.io -Dsonar.coverage.jacoco.xmlReportPaths=/Users/e070464/Desktop/QE-Dashboard/junit_sample/junit-sample/target/site/jacoco/jacoco.xml'
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 2, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully'
+        }
+        failure {
+            echo 'Pipeline failed'
+        }
+        always {
+            archiveArtifacts artifacts: 'Desktop/QE-Dashboard/junit_sample/junit-sample/target/site/jacoco/**', allowEmptyArchive: true
+            // Optionally publish JaCoCo coverage in Jenkins if plugin is available
+            // jacoco execPattern: '/Users/e070464/Desktop/QE-Dashboard/junit_sample/junit-sample/target/jacoco.exec', classPattern: '/Users/e070464/Desktop/QE-Dashboard/junit_sample/junit-sample/target/classes', sourcePattern: '/Users/e070464/Desktop/QE-Dashboard/junit_sample/junit-sample/src/main/java', changeBuildStatus: true
+        }
+    }
+}

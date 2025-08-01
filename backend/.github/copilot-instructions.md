@@ -1,0 +1,3 @@
+<!-- Use this file to provide workspace-specific custom instructions to Copilot. For more details, visit https://code.visualstudio.com/docs/copilot/copilot-customization#_use-a-githubcopilotinstructionsmd-file -->
+
+This is a Spring Boot backend for a Quality Engineering dashboard. Use PostgreSQL as the database. Expose REST endpoints for metrics (automation pass rate, code coverage, tech debt, security vulnerabilities, performance test results, build breaker status, environment-based deployment status). Integrate with Confluence, Jira, SonarQube, Blazemeter, Jenkins APIs. Include an admin module for manual data entry and authentication.
